@@ -1,0 +1,8 @@
+﻿# 命名规则参考：
+在FAQ目录创建子目录时的命名规则参考
+FAQ-001_How_to_Reset_Password
+FAQ-002_What_Supported_File_Formats
+FAQ-003_How_to_Export_Data
+FAQ-004_Why_Login_Session_Expired
+
+而这些文件里面就是具体的一些内容

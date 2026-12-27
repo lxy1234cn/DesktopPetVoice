@@ -1,0 +1,9 @@
+# build output
+DesktopPetVoice01x02/bin/
+DesktopPetVoice01x02/obj/
+DesktopPetVoice01x02/.vs/
+dist/
+# IDE / user files
+.vs/
+*.user
+*.suo

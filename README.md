@@ -1,0 +1,84 @@
+# DesktopPetVoice
+
+Windows 上的桌面宠物语音输入工具（WPF）。它在屏幕角落显示一个简单的几何桌宠，使用本机 SenseVoiceSmall + Silero VAD 做离线语音识别，把转写文字插入当前获得焦点的输入框。
+
+当前版本：**v0.1.0（MVP）**
+
+- 形态：圆形几何桌宠 + 系统托盘 + 管理窗口
+- 默认热键：`F9`（可在管理窗口修改）
+- 默认不开机自启、不自动发送
+- 语音识别完全在本机进行，音频不离开电脑
+
+> 本版本只包含 F9 触发的听写流程。**插入后自动回车**和**双击右 Ctrl 触发**还在后续版本计划中，尚未实现。
+
+## 功能
+
+- 桌宠：透明、置顶、可拖动；显示待机、录音中、识别中、成功、失败状态。左键单击打开管理窗口。
+- 全局热键：默认 `F9`；录音中再按一次可立即结束并识别。热键不改变前台窗口。
+- 本地识别：复用 `%USERPROFILE%\.dsh\speech-to-text\sensevoice\models` 下的 SenseVoiceSmall int8 ONNX 和 Silero VAD 模型。
+- 静音自动结束：默认连续静音 1.8 秒后自动停止（可设为 1.2 / 1.8 / 2.5 秒）。
+- 插入：剪贴板粘贴（默认）或 Unicode 直接输入；插入前核对前台窗口，焦点变化或插入失败时把文字放进剪贴板并提示。
+- 托盘图标：打开管理窗口 / 退出；默认不在系统启动项里。
+- 最近转写：管理窗口内显示本次运行最多 20 条。
+
+## 快速开始
+
+1. 从 [Releases](https://github.com/lxy1234cn/DesktopPetVoice/releases) 下载自包含包 `DesktopPetVoice-v0.1.0-win-x64.zip` 并解压。
+2. 首次使用准备模型：双击包内的 `setup-models.cmd`（会从 Hugging Face / HF-Mirror 下载固定版本的模型文件并校验 SHA-256）。已有 DSH 语音输入模型缓存时可跳过。
+3. 连接麦克风并确认 Windows 允许桌面应用使用麦克风。推荐使用有线耳机麦克风。
+4. 双击 `DesktopPetVoice01x02.exe`，右下角会出现蓝色桌宠。
+5. 先用鼠标点击要输入文字的输入框，再按 `F9`，说完后保持安静约 1.8 秒，识别文字会插入光标处。
+6. 检查文字后自己按回车发送（本版本为手动回车）。
+
+详细运行环境、模型路径、构建与发布步骤见 [部署说明](Docs/Deploy/部署说明.md)。
+
+## 从源码构建
+
+环境：Windows 10/11 x64、.NET 8 SDK。
+
+```powershell
+dotnet build DesktopPetVoice01x02\DesktopPetVoice01x02.csproj -c Release
+```
+
+发布自包含包（目标机器不需要安装 .NET）：
+
+```powershell
+dotnet publish DesktopPetVoice01x02\DesktopPetVoice01x02.csproj -c Release -r win-x64 --self-contained true -o dist\DesktopPetVoice-v0.1.0-win-x64
+```
+
+## 模型说明
+
+模型文件**不在本仓库中**，也不包含在默认的编译包中。模型文件较大（int8 模型约 239 MB），并且有其独立的模型许可和署名要求。部署方案使用官方固定地址和 SHA-256 校验值，通过 `deploy/setup-models.ps1` 下载：
+
+- `sensevoice-onnx\model.int8.onnx`
+- `sensevoice-onnx\tokens.txt`
+- `silero\silero_vad.onnx`
+
+完整地址、校验值和许可说明见 [部署说明](Docs/Deploy/部署说明.md)。
+
+## 已知限制
+
+- 需要先用鼠标点击目标输入框；工具不会自动寻找输入框。
+- 管理员权限窗口、锁屏/UAC 界面、游戏等受系统限制的场景不能插入文字。
+- 自动回车是模拟 Enter 键；本版本尚未提供该选项。
+- 界面目前只有中文。
+
+## 仓库结构
+
+```text
+DesktopPetVoice01x01/         仓库根目录
+├─ DesktopPetVoice01x02/      WPF 源码
+├─ deploy/                    模型下载脚本与发布包使用说明
+├─ Docs/Design/               需求、架构、交互、风险、实施文档
+├─ Docs/Deploy/               部署说明
+└─ README.md
+```
+
+## 相关文档
+
+- [需求与范围](Docs/Design/01_需求与范围.md)
+- [架构设计](Docs/Design/02_架构设计.md)
+- [界面与交互设计](Docs/Design/03_界面与交互.md)
+- [风险与待验证问题](Docs/Design/04_风险与待验证问题.md)
+- [实施与验证](Docs/Design/05_实施与验证.md)
+- [部署说明](Docs/Deploy/部署说明.md)
