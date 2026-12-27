@@ -2,8 +2,11 @@
 
 Windows 上的桌面宠物语音输入工具（WPF）。它在屏幕角落显示一个简单的几何桌宠，使用本机 SenseVoiceSmall + Silero VAD 做离线语音识别，把转写文字插入当前获得焦点的输入框。
 
-当前版本：**v0.2.0**
+当前版本：**v0.3.0**
 
+本版特性：
+
+- **鼠标触发**：左键单击桌宠开始/结束听写（约 300ms 防抖，点击不抢输入框焦点），右键单击桌宠打开管理窗口；关闭管理窗口后尽量把焦点还给打开前的窗口。
 - **双击右 Ctrl 触发**：与 F9 并存，两个入口都启用；两次单击间隔 ≤250ms。
 - **回车方式选项**：默认手动回车；可在管理窗口切换为“插入后自动回车”。
 
@@ -16,8 +19,8 @@ Windows 上的桌面宠物语音输入工具（WPF）。它在屏幕角落显示
 
 ## 功能
 
-- 桌宠：透明、置顶、可拖动；显示待机、录音中、识别中、成功、失败状态。左键单击打开管理窗口。
-- 触发：`F9`（可改）与双击右 Ctrl。空闲时开始录音；录音中再次触发立即结束并识别。触发不改变前台窗口。
+- 桌宠：透明、置顶、可拖动；显示待机、录音中、识别中、成功、失败状态。左键单击开始/结束听写（不抢焦点），右键单击打开管理窗口。
+- 触发：`F9`（可改）、双击右 Ctrl、左键单击桌宠。空闲时开始录音；录音中再次触发立即结束并识别。触发不改变前台窗口。
 - 双击右 Ctrl 规则：只按住右 Ctrl，期间不按其他键，按住不超过 400ms；第一次松开后 250ms 内再干净地按一次。其他键会打断，右 Ctrl 组合键不受影响。
 - 本地识别：复用 `%USERPROFILE%\.dsh\speech-to-text\sensevoice\models` 下的 SenseVoiceSmall int8 ONNX 和 Silero VAD 模型。
 - 静音自动结束：默认连续静音 1.8 秒后自动停止（可设为 1.2 / 1.8 / 2.5 秒）。
@@ -28,11 +31,11 @@ Windows 上的桌面宠物语音输入工具（WPF）。它在屏幕角落显示
 
 ## 快速开始
 
-1. 从 [Releases](https://github.com/lxy1234cn/DesktopPetVoice/releases) 下载自包含包 `DesktopPetVoice-v0.2.0-win-x64.zip` 并解压。
+1. 从 [Releases](https://github.com/lxy1234cn/DesktopPetVoice/releases) 下载自包含包 `DesktopPetVoice-v0.3.0-win-x64.zip` 并解压。
 2. 首次使用准备模型：双击包内的 `setup-models.cmd`（会从 Hugging Face / HF-Mirror 下载固定版本的模型文件并校验 SHA-256）。已有 DSH 语音输入模型缓存时可跳过。
 3. 连接麦克风并确认 Windows 允许桌面应用使用麦克风。推荐使用有线耳机麦克风。
 4. 双击 `DesktopPetVoice01x02.exe`，右下角会出现蓝色桌宠。
-5. 先用鼠标点击要输入文字的输入框，再按 `F9`（或双击右 Ctrl），说完后保持安静约 1.8 秒，识别文字会插入光标处。
+5. 先用鼠标点击要输入文字的输入框，再按 `F9`（或双击右 Ctrl），或左键单击桌宠，说完后保持安静约 1.8 秒，识别文字会插入光标处。
 6. 默认检查文字后自己按回车；如果在管理窗口开启了“插入后自动回车”，则由程序模拟按回车。
 
 详细运行环境、模型路径、构建与发布步骤见 [部署说明](Docs/Deploy/部署说明.md)。
@@ -48,7 +51,7 @@ dotnet build DesktopPetVoice01x02\DesktopPetVoice01x02.csproj -c Release
 发布自包含包（目标机器不需要安装 .NET）：
 
 ```powershell
-dotnet publish DesktopPetVoice01x02\DesktopPetVoice01x02.csproj -c Release -r win-x64 --self-contained true -o dist\DesktopPetVoice-v0.2.0-win-x64
+dotnet publish DesktopPetVoice01x02\DesktopPetVoice01x02.csproj -c Release -r win-x64 --self-contained true -o dist\DesktopPetVoice-v0.3.0-win-x64
 ```
 
 ## 模型说明

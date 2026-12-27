@@ -1,36 +1,50 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using DesktopPetVoice.Core;
+using DesktopPetVoice.Interop;
 using DesktopPetVoice.Models;
 using DesktopPetVoice.Services;
 
 namespace DesktopPetVoice.Views;
 
-/// <summary>非人形几何桌宠：显示状态；左键单击打开管理窗口；拖动保存位置。</summary>
+/// <summary>非人形几何桌宠：显示状态；左键开始/结束听写；右键打开管理窗口；拖动保存位置。</summary>
 public partial class PetWindow : Window
 {
+    private const int PetClickDebounceMs = 300;
+    private const long InitialClickTick = -10000;
+
     private readonly AppSettings _settings;
     private readonly SettingsStore _store;
     private readonly Func<float> _levelProvider;
+    private readonly Action _toggleDictation;
     private readonly Action _openManagement;
     private readonly DispatcherTimer _timer;
     private readonly DateTime _started = DateTime.UtcNow;
 
+    private HwndSource? _hwndSource;
     private DictationState _state = DictationState.Idle;
     private Point _downPoint;
     private bool _dragging;
+    private long _lastPetClickTick = InitialClickTick;
     private DateTime _feedbackUntil = DateTime.MinValue;
     private bool _feedbackSuccess;
     private Color _lastBodyColor = Colors.Transparent;
 
-    public PetWindow(AppSettings settings, SettingsStore store, Func<float> levelProvider, Action openManagement)
+    public PetWindow(
+        AppSettings settings,
+        SettingsStore store,
+        Func<float> levelProvider,
+        Action toggleDictation,
+        Action openManagement)
     {
         InitializeComponent();
         _settings = settings;
         _store = store;
         _levelProvider = levelProvider;
+        _toggleDictation = toggleDictation;
         _openManagement = openManagement;
 
         ApplySavedPosition();
@@ -122,8 +136,40 @@ public partial class PetWindow : Window
         if (clicked)
         {
             e.Handled = true;
-            _openManagement();
+            var now = Environment.TickCount64;
+            if (now - _lastPetClickTick < PetClickDebounceMs) return;
+            _lastPetClickTick = now;
+            _toggleDictation();
         }
+    }
+
+    private void OnMouseRightButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        _openManagement();
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        var handle = new WindowInteropHelper(this).Handle;
+        var exStyle = NativeMethods.GetWindowLongPtr(handle, NativeMethods.GWL_EXSTYLE).ToInt64();
+        NativeMethods.SetWindowLongPtr(
+            handle, NativeMethods.GWL_EXSTYLE, new IntPtr(exStyle | NativeMethods.WS_EX_NOACTIVATE));
+
+        _hwndSource = HwndSource.FromHwnd(handle);
+        _hwndSource?.AddHook(NoActivateHook);
+    }
+
+    private IntPtr NoActivateHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == NativeMethods.WM_MOUSEACTIVATE)
+        {
+            handled = true;
+            return new IntPtr(NativeMethods.MA_NOACTIVATE);
+        }
+
+        return IntPtr.Zero;
     }
 
     private void UpdateVisual()
@@ -188,6 +234,8 @@ public partial class PetWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _timer.Stop();
+        _hwndSource?.RemoveHook(NoActivateHook);
+        _hwndSource = null;
         base.OnClosed(e);
     }
 }

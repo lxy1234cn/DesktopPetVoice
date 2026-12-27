@@ -64,7 +64,8 @@ public partial class App : System.Windows.Application
             _tray.Notify(_keyboardTrigger.LastError ?? "双击右 Ctrl 触发不可用", true);
         }
 
-        _pet = new PetWindow(_settings, _settingsStore, () => _controller.CurrentLevel, OpenManagement);
+        _pet = new PetWindow(
+            _settings, _settingsStore, () => _controller.CurrentLevel, () => _controller.Toggle(), OpenManagementFromPet);
         _controller.StateChanged += state => _pet.SetState(state);
         _controller.Feedback += success => _pet.ShowFeedback(success);
         _management = new ManagementWindow(
@@ -82,6 +83,12 @@ public partial class App : System.Windows.Application
     private void OpenManagement()
     {
         _management?.ShowAndActivate();
+    }
+
+    private void OpenManagementFromPet()
+    {
+        var previous = FocusTracker.GetForegroundWindow();
+        _management?.ShowAndActivate(previous);
     }
 
     private void ExitApplication()

@@ -13,7 +13,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
     <!-- DPI 由 app.manifest 的 PerMonitorV2 配置；该 WinForms 分析器提示不适用于此组合。 -->
     <NoWarn>$(NoWarn);WFAC010</NoWarn>

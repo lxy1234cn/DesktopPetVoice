@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
 using DesktopPetVoice.Core;
+using DesktopPetVoice.Interop;
 using DesktopPetVoice.Models;
 using DesktopPetVoice.Services;
 
@@ -16,6 +17,7 @@ public partial class ManagementWindow : Window
     private readonly KeyboardTriggerService _keyboardTrigger;
     private readonly SpeechRecognizer _recognizer;
     private readonly DictationController _controller;
+    private IntPtr _returnToWindow;
 
     public ManagementWindow(
         AppSettings settings,
@@ -65,9 +67,40 @@ public partial class ManagementWindow : Window
 
     public void ShowAndActivate()
     {
-        if (!IsVisible) Show();
+        ShowAndActivate(IntPtr.Zero);
+    }
+
+    public void ShowAndActivate(IntPtr returnToWindow)
+    {
+        if (!IsVisible)
+        {
+            _returnToWindow = returnToWindow;
+            Show();
+        }
+
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
+    }
+
+    private void RestorePreviousForeground()
+    {
+        var target = _returnToWindow;
+        _returnToWindow = IntPtr.Zero;
+        if (target == IntPtr.Zero || !NativeMethods.IsWindow(target) || FocusTracker.IsOwnWindow(target)) return;
+
+        try
+        {
+            if (NativeMethods.IsIconic(target))
+            {
+                NativeMethods.ShowWindow(target, NativeMethods.SW_RESTORE);
+            }
+
+            NativeMethods.SetForegroundWindow(target);
+        }
+        catch
+        {
+            // 焦点恢复是尽力而为；原窗口已关闭或被系统拒绝时忽略。
+        }
     }
 
     private void RefreshFromSettings()
@@ -138,7 +171,7 @@ public partial class ManagementWindow : Window
             : AudioRecorder.GetDeviceNames().ElementAtOrDefault(_settings.MicrophoneDeviceNumber)
               ?? $"设备 #{_settings.MicrophoneDeviceNumber}";
         MicrophoneStatusText.Text = "麦克风：" + microphoneName;
-        HotkeyStatusText.Text = $"触发：{_settings.Hotkey} / 双击右 Ctrl";
+        HotkeyStatusText.Text = $"触发：{_settings.Hotkey} / 双击右 Ctrl / 桌宠左键";
         var errors = new List<string>();
         if (!string.IsNullOrWhiteSpace(_hotkey.LastError)) errors.Add(_hotkey.LastError!);
         if (!_keyboardTrigger.IsInstalled && !string.IsNullOrWhiteSpace(_keyboardTrigger.LastError))
@@ -236,5 +269,6 @@ public partial class ManagementWindow : Window
         if (DesktopPetVoice.App.IsExiting) return;
         e.Cancel = true;
         Hide();
+        RestorePreviousForeground();
     }
 }
