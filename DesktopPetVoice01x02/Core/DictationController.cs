@@ -16,6 +16,8 @@ public enum DictationState
 /// <summary>听写流程编排：热键 -> 录音 -> 静音结束 -> 本地识别 -> 焦点核对 -> 插入。</summary>
 public sealed class DictationController : IDisposable
 {
+    private const int AutoEnterDelayMs = 150;
+
     private readonly AppSettings _settings;
     private readonly SpeechRecognizer _recognizer;
     private readonly TextInserter _inserter;
@@ -244,6 +246,25 @@ public sealed class DictationController : IDisposable
                 var copied = _inserter.TrySetClipboard(text);
                 FailIdle(copied ? "插入失败，文字已复制到剪贴板" : "插入失败", true);
                 return;
+            }
+
+            if (_settings.AutoEnter)
+            {
+                await Task.Delay(AutoEnterDelayMs);
+                if (run != _generation || _disposed) return;
+
+                var afterInsert = FocusTracker.GetForegroundWindow();
+                if (afterInsert != _targetWindow || FocusTracker.IsOwnWindow(afterInsert))
+                {
+                    FailIdle("文字已插入，但焦点已改变，未自动回车，请手动按回车", true);
+                    return;
+                }
+
+                if (!_inserter.SendEnter())
+                {
+                    FailIdle("自动回车失败，请手动按回车", true);
+                    return;
+                }
             }
 
             SetState(DictationState.Idle);

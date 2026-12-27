@@ -17,6 +17,9 @@ public sealed class AppSettings
     /// <summary>识别文字的插入方式。</summary>
     public InsertMode InsertMode { get; set; } = InsertMode.Clipboard;
 
+    /// <summary>插入成功后是否自动按 Enter；默认 false（手动回车）。</summary>
+    public bool AutoEnter { get; set; }
+
     /// <summary>-1 表示系统默认输入设备；否则为 NAudio 的 waveIn 设备编号。</summary>
     public int MicrophoneDeviceNumber { get; set; } = -1;
 

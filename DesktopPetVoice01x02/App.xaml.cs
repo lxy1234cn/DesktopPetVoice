@@ -16,6 +16,7 @@ public partial class App : System.Windows.Application
     private SettingsStore? _settingsStore;
     private AppSettings? _settings;
     private HotkeyService? _hotkey;
+    private KeyboardTriggerService? _keyboardTrigger;
     private SpeechRecognizer? _recognizer;
     private TextInserter? _inserter;
     private DictationController? _controller;
@@ -53,12 +54,21 @@ public partial class App : System.Windows.Application
         _inserter = new TextInserter();
         _tray = new TrayIcon(OpenManagement, ExitApplication);
         _hotkey = new HotkeyService();
+        _keyboardTrigger = new KeyboardTriggerService();
         _controller = new DictationController(
             _settings, _recognizer, _inserter, (message, warning) => _tray?.Notify(message, warning));
+        _keyboardTrigger.Triggered += () => Dispatcher.BeginInvoke(() => _controller?.Toggle());
+        _keyboardTrigger.Start();
+        if (!_keyboardTrigger.IsInstalled)
+        {
+            _tray.Notify(_keyboardTrigger.LastError ?? "双击右 Ctrl 触发不可用", true);
+        }
+
         _pet = new PetWindow(_settings, _settingsStore, () => _controller.CurrentLevel, OpenManagement);
         _controller.StateChanged += state => _pet.SetState(state);
         _controller.Feedback += success => _pet.ShowFeedback(success);
-        _management = new ManagementWindow(_settings, _settingsStore, _hotkey, _recognizer, _controller);
+        _management = new ManagementWindow(
+            _settings, _settingsStore, _hotkey, _keyboardTrigger, _recognizer, _controller);
         _hotkey.Pressed += _controller.Toggle;
 
         if (!_hotkey.TryRegister(_settings.Hotkey, out var error))
@@ -80,6 +90,7 @@ public partial class App : System.Windows.Application
         IsExiting = true;
 
         try { _hotkey?.Dispose(); } catch { }
+        try { _keyboardTrigger?.Dispose(); } catch { }
         try { _controller?.Dispose(); } catch { }
         try { _recognizer?.Dispose(); } catch { }
         try { _tray?.Dispose(); } catch { }

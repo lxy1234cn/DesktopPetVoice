@@ -13,6 +13,7 @@ public partial class ManagementWindow : Window
     private readonly AppSettings _settings;
     private readonly SettingsStore _store;
     private readonly HotkeyService _hotkey;
+    private readonly KeyboardTriggerService _keyboardTrigger;
     private readonly SpeechRecognizer _recognizer;
     private readonly DictationController _controller;
 
@@ -20,6 +21,7 @@ public partial class ManagementWindow : Window
         AppSettings settings,
         SettingsStore store,
         HotkeyService hotkey,
+        KeyboardTriggerService keyboardTrigger,
         SpeechRecognizer recognizer,
         DictationController controller)
     {
@@ -27,6 +29,7 @@ public partial class ManagementWindow : Window
         _settings = settings;
         _store = store;
         _hotkey = hotkey;
+        _keyboardTrigger = keyboardTrigger;
         _recognizer = recognizer;
         _controller = controller;
 
@@ -51,6 +54,11 @@ public partial class ManagementWindow : Window
     }
 
     private sealed record ModeChoice(string Text, InsertMode Mode)
+    {
+        public override string ToString() => Text;
+    }
+
+    private sealed record AutoEnterChoice(string Text, bool AutoEnter)
     {
         public override string ToString() => Text;
     }
@@ -88,6 +96,13 @@ public partial class ManagementWindow : Window
         InsertModeBox.Items.Add(direct);
         InsertModeBox.SelectedItem = _settings.InsertMode == InsertMode.Direct ? direct : clipboard;
 
+        AutoEnterBox.Items.Clear();
+        var manualEnter = new AutoEnterChoice("手动回车（默认）", false);
+        var automaticEnter = new AutoEnterChoice("插入后自动回车", true);
+        AutoEnterBox.Items.Add(manualEnter);
+        AutoEnterBox.Items.Add(automaticEnter);
+        AutoEnterBox.SelectedItem = _settings.AutoEnter ? automaticEnter : manualEnter;
+
         RefreshMicrophones();
         RefreshStatusTexts();
         SaveStatusText.Text = "";
@@ -123,8 +138,15 @@ public partial class ManagementWindow : Window
             : AudioRecorder.GetDeviceNames().ElementAtOrDefault(_settings.MicrophoneDeviceNumber)
               ?? $"设备 #{_settings.MicrophoneDeviceNumber}";
         MicrophoneStatusText.Text = "麦克风：" + microphoneName;
-        HotkeyStatusText.Text = "热键：" + _settings.Hotkey;
-        HotkeyErrorText.Text = _hotkey.LastError ?? "";
+        HotkeyStatusText.Text = $"触发：{_settings.Hotkey} / 双击右 Ctrl";
+        var errors = new List<string>();
+        if (!string.IsNullOrWhiteSpace(_hotkey.LastError)) errors.Add(_hotkey.LastError!);
+        if (!_keyboardTrigger.IsInstalled && !string.IsNullOrWhiteSpace(_keyboardTrigger.LastError))
+        {
+            errors.Add(_keyboardTrigger.LastError!);
+        }
+
+        HotkeyErrorText.Text = string.Join(Environment.NewLine, errors);
     }
 
     private void OnRecognizerStatusChanged()
@@ -188,6 +210,7 @@ public partial class ManagementWindow : Window
         if (SilenceBox.SelectedItem is SilenceChoice silence) _settings.SilenceMs = silence.Ms;
         if (MicrophoneBox.SelectedItem is MicChoice microphone) _settings.MicrophoneDeviceNumber = microphone.Number;
         if (InsertModeBox.SelectedItem is ModeChoice mode) _settings.InsertMode = mode.Mode;
+        if (AutoEnterBox.SelectedItem is AutoEnterChoice enter) _settings.AutoEnter = enter.AutoEnter;
         _store.Save(_settings);
 
         RefreshStatusTexts();

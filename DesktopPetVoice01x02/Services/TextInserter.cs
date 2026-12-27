@@ -19,6 +19,17 @@ public sealed class TextInserter
         return mode == InsertMode.Direct ? TypeUnicodeAsync(text) : PasteAsync(text);
     }
 
+    /// <summary>模拟按一次 Enter。是否被目标程序当作“发送”由目标程序决定。</summary>
+    public bool SendEnter()
+    {
+        var inputs = new[]
+        {
+            KeyInput((ushort)NativeMethods.VK_RETURN, false),
+            KeyInput((ushort)NativeMethods.VK_RETURN, true),
+        };
+        return NativeMethods.SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<NativeMethods.INPUT>()) == inputs.Length;
+    }
+
     public bool TrySetClipboard(string text)
     {
         try

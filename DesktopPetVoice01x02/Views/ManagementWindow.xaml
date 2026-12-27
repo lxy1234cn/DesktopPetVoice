@@ -29,6 +29,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <TextBlock Text="全局热键" VerticalAlignment="Top" Margin="0,4,0,0" />
@@ -36,6 +37,8 @@
                         <TextBox x:Name="HotkeyBox" IsReadOnly="True" Padding="4"
                                  PreviewKeyDown="OnHotkeyPreviewKeyDown" />
                         <TextBlock Text="点击后按下新组合键（如 F9、Ctrl+Alt+Space）"
+                                   Foreground="#666666" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        <TextBlock Text="双击右 Ctrl 也可开始/结束听写（始终启用，间隔 ≤250ms）"
                                    Foreground="#666666" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" />
                     </StackPanel>
 
@@ -47,6 +50,13 @@
 
                     <TextBlock Grid.Row="3" Text="插入方式" VerticalAlignment="Center" Margin="0,10,0,0" />
                     <ComboBox Grid.Row="3" Grid.Column="1" x:Name="InsertModeBox" Margin="0,10,0,0" />
+
+                    <TextBlock Grid.Row="4" Text="回车方式" VerticalAlignment="Top" Margin="0,14,0,0" />
+                    <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,10,0,0">
+                        <ComboBox x:Name="AutoEnterBox" />
+                        <TextBlock Text="自动回车会模拟按 Enter；目标软件是否把 Enter 当作发送由该软件决定。"
+                                   Foreground="#666666" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    </StackPanel>
                 </Grid>
 
                 <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
