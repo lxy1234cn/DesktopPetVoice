@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- 桌宠本体：蓝色圆 + 白色中心点，与 TrayIcon 的现有图形一致。 -->
+  <circle cx="128" cy="128" r="112" fill="#5B8CFF" />
+  <circle cx="128" cy="128" r="32" fill="#FFFFFF" />
+</svg>

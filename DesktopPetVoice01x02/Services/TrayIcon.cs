@@ -17,7 +17,7 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("退出", null, (_, _) => exit());
 
-        _icon = CreateIcon();
+        _icon = LoadIcon();
         _notifyIcon = new NotifyIcon
         {
             Icon = _icon,
@@ -47,7 +47,27 @@ public sealed class TrayIcon : IDisposable
         }
     }
 
-    private static Icon CreateIcon()
+    private static Icon LoadIcon()
+    {
+        try
+        {
+            var resource = System.Windows.Application.GetResourceStream(
+                new Uri("pack://application:,,,/Assets/DesktopPetVoiceIcon.ico"));
+            if (resource?.Stream is not null)
+            {
+                using var stream = resource.Stream;
+                return new Icon(stream, SystemInformation.SmallIconSize);
+            }
+        }
+        catch
+        {
+            // 图标资源不可用时退回程序内绘制的同款图形，保证托盘图标仍然可用。
+        }
+
+        return CreateFallbackIcon();
+    }
+
+    private static Icon CreateFallbackIcon()
     {
         using var bitmap = new Bitmap(32, 32);
         using (var graphics = Graphics.FromImage(bitmap))
